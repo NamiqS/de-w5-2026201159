@@ -1,7 +1,7 @@
 import os
 import sys
 from pathlib import Path
-from pyspark.sql import SparkSession
+from pyspark.sql import SparkSession, DataFrame, functions as F
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
@@ -31,3 +31,24 @@ def create_spark(app_name: str = "w5_2026201159", shuffle_partitions: int | None
     spark = builder.getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
     return spark
+
+def load_clean_trips(spark: SparkSession) -> DataFrame:
+    return (
+        spark.read.parquet(TRIPS_DIR.resolve().as_posix())
+        .filter(
+            F.col("fare").isNotNull() & (F.col("fare") > 0)
+            & F.col("distance_km").isNotNull() & (F.col("distance_km") > 0)
+            & F.col("pickup_ts").isNotNull()
+            & F.col("pickup_zone").isNotNull()
+            & F.col("payment").isNotNull()
+        )
+        .withColumn("payment", F.lower(F.trim(F.col("payment"))))
+        .withColumn("trip_date", F.to_date(F.col("pickup_ts")))
+    )
+
+
+def load_zones(spark: SparkSession) -> DataFrame:
+    return (
+        spark.read.csv(ZONES_CSV.resolve().as_posix(), header=True, inferSchema=True)
+        .withColumn("zone_id", F.col("zone_id").cast("long"))
+    )
