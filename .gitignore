@@ -1,0 +1,11 @@
+﻿.venv/
+__pycache__/
+data/
+output/
+trips_*/
+zones_*.csv
+*.parquet
+*.csv
+spark-warehouse/
+metastore_db/
+derby.log
